@@ -67,6 +67,33 @@ describe("expense CRUD", () => {
     expect(res.body.every((expense) => expense.category === "Food")).toBe(true);
   });
 
+  test("filters expenses by inclusive from and full-day to dates", async () => {
+    await Expense.create([
+      { title: "Before range", amount: 5, category: "Food", date: new Date("2026-12-17T23:59:59.999Z") },
+      { title: "Start of range", amount: 10, category: "Food", date: new Date("2026-12-18T00:00:00.000Z") },
+      { title: "End of range", amount: 15, category: "Food", date: new Date("2026-12-19T23:59:59.999Z") },
+      { title: "After range", amount: 20, category: "Food", date: new Date("2026-12-20T00:00:00.000Z") },
+    ]);
+
+    const res = await request(app).get("/api/expenses?from=2026-12-18&to=2026-12-19");
+
+    expect(res.status).toBe(200);
+    expect(res.body.map((expense) => expense.title)).toEqual(
+      expect.arrayContaining(["Start of range", "End of range"])
+    );
+    expect(res.body).toHaveLength(2);
+  });
+
+  test.each([
+    ["from", "2026-02-30"],
+    ["to", "not-a-date"],
+  ])("rejects invalid %s date", async (parameter, value) => {
+    const res = await request(app).get(`/api/expenses?${parameter}=${value}`);
+
+    expect(res.status).toBe(400);
+    expect(res.body.error).toContain(`Invalid ${parameter} date`);
+  });
+
   test("updates an expense", async () => {
     const expense = await Expense.create({
       title: "Train",

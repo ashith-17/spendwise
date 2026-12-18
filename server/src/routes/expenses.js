@@ -35,6 +35,23 @@ router.param("id", (req, res, next, id) => {
 router.get("/", async (req, res, next) => {
   try {
     const filter = req.query.category ? { category: req.query.category } : {};
+    const dateRange = {};
+    for (const key of ["from", "to"]) {
+      if (req.query[key] === undefined) continue;
+      const value = req.query[key];
+      if (
+        typeof value !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(value) ||
+        Number.isNaN(Date.parse(`${value}T00:00:00.000Z`)) ||
+        new Date(`${value}T00:00:00.000Z`).toISOString().slice(0, 10) !== value
+      ) {
+        return res.status(400).json({ error: `Invalid ${key} date. Expected YYYY-MM-DD` });
+      }
+      const date = new Date(`${value}T00:00:00.000Z`);
+      dateRange[key === "from" ? "$gte" : "$lt"] =
+        key === "to" ? new Date(date.getTime() + 24 * 60 * 60 * 1000) : date;
+    }
+    if (Object.keys(dateRange).length) filter.date = dateRange;
     res.json(await Expense.find(filter).sort({ date: -1 }));
   } catch (e) { next(e); }
 });
