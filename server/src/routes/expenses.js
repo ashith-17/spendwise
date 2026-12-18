@@ -7,12 +7,20 @@ const { CATEGORIES } = Expense;
 
 // Validate request body before touching the database.
 function validate(body = {}) {
+  if (!body || typeof body !== "object" || Array.isArray(body)) body = {};
   const errors = [];
   const title = typeof body.title === "string" ? body.title.trim() : "";
-  const amount = Number(body.amount);
+  let amount;
+  if (typeof body.amount === "number") {
+    amount = body.amount;
+  } else if (typeof body.amount === "string" && /^\d+(?:\.\d+)?$/.test(body.amount)) {
+    amount = Number(body.amount);
+  } else {
+    amount = NaN;
+  }
   if (!title) errors.push("Title is required");
   else if (title.length > 80) errors.push("Title must be 80 characters or fewer");
-  if (!Number.isFinite(amount) || amount <= 0) errors.push("Amount must be a number greater than 0");
+  if (!Number.isFinite(amount) || amount < 0.01) errors.push("Amount must be a real number of at least 0.01");
   if (body.category && !CATEGORIES.includes(body.category)) errors.push("Category is not valid");
   if (body.date && Number.isNaN(Date.parse(body.date))) errors.push("Date is not valid");
   return { errors, data: { title, amount, category: body.category || "Other", date: body.date || Date.now() } };

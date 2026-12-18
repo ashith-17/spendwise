@@ -33,3 +33,20 @@ describe("id and route handling", () => {
     expect(res.status).toBe(400);
   });
 });
+describe("amount must be a real number of at least 0.01", () => {
+  const post = (amount) =>
+    request(app).post("/api/expenses").send({ title: "Tea", amount });
+
+  test("rejects boolean amount", async () => {
+    expect((await post(true)).status).toBe(400);
+  });
+  test("rejects array amount", async () => {
+    expect((await post([5])).status).toBe(400);
+  });
+  test("rejects hex string amount", async () => {
+    expect((await post("0x10")).status).toBe(400);
+  });
+  test("rejects amount below 0.01 with 400, not 500", async () => {
+    expect((await post(0.001)).status).toBe(400);
+  });
+});
